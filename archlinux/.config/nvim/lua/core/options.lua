@@ -20,7 +20,7 @@ opt.cursorline = true
 opt.mouse:append("a")
 
 -- 剪切板
-opt.clipboard:append("unnamedplus")
+-- opt.clipboard:append("unnamedplus")
 
 -- 搜索
 opt.ignorecase = true
@@ -29,3 +29,4 @@ opt.smartcase = true
 -- 外观
 opt.termguicolors = true
 opt.signcolumn = "yes"
+
