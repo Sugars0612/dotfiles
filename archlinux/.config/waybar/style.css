@@ -156,6 +156,9 @@ menu separator {
 #bluetooth:hover {
 	color: @fg_alt;
 }
+#tray {
+	padding: 0 6px;
+}
 #custom-update {
 	padding: 0 6px 0 1px;
 	background-color: @bg_1;

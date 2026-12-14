@@ -12,6 +12,7 @@
 		"~/.config/waybar/modules/custom/*.jsonc",
 		// "~/.config/waybar/modules/hyprland/*.jsonc",
 		// "~/.config/waybar/modules/optional/*.jsonc",
+		"~/.config/waybar/modules/optional/tray.jsonc",
 		"~/.config/waybar/modules/*.jsonc"
 	],
 
@@ -56,8 +57,9 @@
 
 	"modules-right": [
 		"mpris",
-		"custom/qq",
-		"custom/wechat",
+		// "custom/qq",
+		// "custom/wechat",
+		"tray",
 
 		"custom/left#bg_1",
 		"group/pulseaudio",
