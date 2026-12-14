@@ -40,7 +40,6 @@ layer-rule {
 }
 
 // mako 通知规则
-
 window-rule {
     match app-id="cliphist-tui"
 
@@ -51,12 +50,12 @@ window-rule {
 }
 
 // 音量/亮度滑块 TUI
-window-rule {
-    match app-id="^slider-tui$"
+// window-rule {
+//    match app-id="^slider-tui$"
 
-    open-floating true
-    default-floating-position x=0 y=18 relative-to="top"
-}
+//    open-floating true
+//    default-floating-position x=0 y=18 relative-to="top"
+// }
 
 // 网络 TUI (nmtui) 居中
 window-rule {
@@ -74,6 +73,7 @@ window-rule {
     default-window-height { fixed 800; }
 }
 
+// 电源管理 TUI 居中
 window-rule {
     match app-id="^power-tui$"
     open-floating true
@@ -81,11 +81,18 @@ window-rule {
     default-window-height { fixed 800; }
 }
 
+// 快捷键打开的任务管理器 btop 居中
+window-rule {
+    match app-id="^quick-btop$"
+    open-floating true
+    default-column-width { fixed 900; }
+    default-window-height { fixed 800; }
+}
 
+// 壁纸切换器 浮动
 window-rule {
 
     match app-id="waypaper"
-
     open-floating true
 }
 
