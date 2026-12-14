@@ -12,6 +12,9 @@
 
 AUR_HELPER=
 
+REPO_LIST=""
+AUR_LIST=""
+
 print_help() {
 	local script=${0##*/}
 
@@ -61,42 +64,44 @@ launch_cli() {
 }
 
 detect_updates() {
-	local repo_updates repo_status
-	repo_updates=$(checkupdates)
+	local repo_updates repo_status aur_updates aur_status aur_raw
+	REPO_LIST=$(checkupdates 2>/dev/null)
 	repo_status=$?
 
 	if ((repo_status != 0 && repo_status != 2)); then
 		return 1
 	fi
 
-	repo_updates=$(grep -c . <<<"$repo_updates")
+	REPO_LIST=$(grep . <<<"$REPO_LIST")
+	repo_updates=$(grep -c . <<<"$REPO_LIST")
 
+	AUR_LIST=""
 	if [[ -n $AUR_HELPER ]]; then
-		local aur_updates aur_status
-		aur_updates=$(command "$AUR_HELPER" -Qua)
+		aur_raw=$(command "$AUR_HELPER" -Qua 2>/dev/null)
 		aur_status=$?
 
-		if ((aur_status != 0 && ${#aur_updates} > 0)); then
+		if ((aur_status != 0 && ${#aur_raw} > 0)); then
 			return 1
 		fi
 
-		aur_updates=$(awk '$NF != "[ignored]" {print $1}' <<<"$aur_updates" |
-			grep -c .)
+		AUR_LIST=$(awk '$NF != "[ignored]"' <<<"$aur_raw" | grep .)
+		aur_updates=$(grep -c . <<<"$AUR_LIST")
 	fi
 
-	printf "%d %d" "$repo_updates" "${aur_updates:-0}"
+	REPO_COUNT=$repo_updates
+	AUR_COUNT=${aur_updates:-0}
+	return 0
 }
 
 print_data() {
-	local updates icon tooltip
+	local icon tooltip
 
-	if ! updates=$(detect_updates); then
+	if ! detect_updates; then
 		icon="󰒑"
 		tooltip="检测更新失败"
-		tooltip+="\n右键重试"
+		tooltip+=$'\n'"右键重试"
 	else
-		local repo_updates aur_updates
-		read -r repo_updates aur_updates <<<"$updates"
+		local repo_updates=$REPO_COUNT aur_updates=$AUR_COUNT
 
 		if ((repo_updates + aur_updates > 0)); then
 			local count
@@ -106,13 +111,32 @@ print_data() {
 
 			if [[ -n $AUR_HELPER ]]; then
 				printf -v count "%3d" "$aur_updates"
-				tooltip+="\n AUR: $count"
+				tooltip+=$'\n'" AUR: $count"
+			fi
+
+			# 可更新软件包明细
+			if [[ -n $REPO_LIST ]]; then
+				tooltip+=$'\n\n'"软件源可更新:"
+				while IFS= read -r line; do
+					tooltip+=$'\n'"  $line"
+				done <<<"$REPO_LIST"
+			fi
+			if [[ -n $AUR_LIST ]]; then
+				tooltip+=$'\n\n'"AUR 可更新:"
+				while IFS= read -r line; do
+					tooltip+=$'\n'"  $line"
+				done <<<"$AUR_LIST"
 			fi
 		else
 			icon="󰸟"
 			tooltip="暂无可用更新"
 		fi
 	fi
+
+	# 转义为 JSON 字符串内容
+	tooltip=${tooltip//\\/\\\\}
+	tooltip=${tooltip//\"/\\\"}
+	tooltip=${tooltip//$'\n'/\\n}
 
 	cat <<-EOF
 		{ "text": "$icon", "tooltip": "$tooltip" }
