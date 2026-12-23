@@ -29,7 +29,7 @@ chmod +x ./bootstrap-termux.sh ./install-termux.sh
   - 锁屏: swaylock
   - 应用启动器: fuzzel
   - 截图标注: satty
-  - 防火墙: firewalld
+  - 防火墙: ufw
 
 - Arch Linux 软件配置
   - 终端复用器: tmux (使用[tpm](https://github.com/tmux-plugins/tpm)管理插件)
@@ -41,3 +41,4 @@ chmod +x ./bootstrap-termux.sh ./install-termux.sh
   - 命令行模糊查找器: fzf
   - 录屏: OBS Studio（flatpak）
   - 局域网传输文件: LocalSend
+  - 音乐播放器: SPlayer-Next
