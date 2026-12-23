@@ -116,35 +116,9 @@ def _slot(text: str) -> str:
     return _fit_em(text, WINDOW_EM)
 
 
-def _pad_em(used_em: float, limit: float) -> str:
-    """在文本尾部补透明占位，使整个歌词窗口宽度恒为 limit（em）。
-
-    用不同宽度的不可见字符填充，避免歌词滚动时窗口宽度变化导致
-    播放/暂停图标左右移动、吃掉左侧间距。
-    """
-    remaining = max(0.0, limit - used_em)
-    if remaining < 0.05:
-        return ""
-    palette = (
-        ("中", CJK_EM),
-        ("a", LATIN_EM),
-        ("\u2009", 0.2),
-        ("\u200a", 0.0667),
-    )
-    parts: list[str] = []
-    for ch, width in palette:
-        while remaining + 1e-9 >= width:
-            parts.append(ch)
-            remaining -= width
-    if not parts:
-        return ""
-    return f'<span foreground="#00000000">{"".join(parts)}</span>'
-
-
 def _slot_markup(text: str) -> str:
-    """回退文本（自动截断）并补齐到固定 WINDOW_EM 宽度。"""
-    fitted = _fit_em(text, WINDOW_EM)
-    return _esc(fitted) + _pad_em(_text_em(fitted), WINDOW_EM)
+    """回退文本（自动截断）；固定宽度由 CSS 的 min-width 保证。"""
+    return _esc(_fit_em(text, WINDOW_EM))
 
 
 def _fmt_time(ms: float) -> str:
@@ -195,7 +169,7 @@ def render_line(line, word_index: int, window: float | None = None, position_ms:
 
     if not words:
         raw = _fit_em(line.text, limit)
-        return _esc(raw) + _pad_em(_text_em(raw), limit)
+        return _esc(raw)
 
     units = _expand_units(words, limit, line)
     n = len(units)
@@ -260,7 +234,7 @@ def render_line(line, word_index: int, window: float | None = None, position_ms:
         else:
             parts.append(text)
 
-    return "".join(parts) + _pad_em(used, limit)
+    return "".join(parts)
 
 
 def _state_label(view: dict) -> str:
