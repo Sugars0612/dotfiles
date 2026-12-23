@@ -9,38 +9,55 @@
 	"reload_style_on_change": true,
 
 	"include": [
+		// 自定义模块配置：custom/user、custom/update、custom/network、custom/qq、custom/wechat、custom/power 等
 		"~/.config/waybar/modules/custom/*.jsonc",
+		// 以下两行默认禁用：
+		// hyprland/*.jsonc：Hyprland 专用配置（window / workspaces），当前使用 Niri，不需要加载
 		// "~/.config/waybar/modules/hyprland/*.jsonc",
+		// optional/*.jsonc：可选模块整组禁用；具体包括
+		//   optional/taskbar.jsonc（wlr/taskbar 任务栏）
+		//   optional/wireplumber.jsonc（wireplumber 音量控制组）
+		//   optional/mpris_old.jsonc（旧版内置 mpris 配置，已被 custom/mpris 歌词模块替代）
 		// "~/.config/waybar/modules/optional/*.jsonc",
+		// 单独启用系统托盘配置
 		"~/.config/waybar/modules/optional/tray.jsonc",
+		// 核心/内置模块配置（温度、内存、CPU、时钟、网络、蓝牙、音量等）
 		"~/.config/waybar/modules/*.jsonc"
 	],
 
 	"modules-left": [
+		// 用户占位图标（custom/user）
 		"custom/user",
 
+		// 工作区切换：custom/left#bg_1 与 custom/right#bg_1 是 powerline 分隔符
 		"custom/left#bg_1",
 		"ext/workspaces",
 		"custom/right#bg_1",
 
+		// Hyprland 窗口标题模块；对应的 hyprland/*.jsonc 配置当前未加载（Niri 环境下一般不用）
 		"hyprland/window"
 	],
 
 	"modules-center": [
+		// 温度
 		"custom/left#bg_1",
 		"temperature",
 
+		// 内存
 		"custom/left#bg_2",
 		"memory",
 
+		// CPU
 		"custom/left#bg_3",
 		"cpu",
 		"custom/left_inverse#bg_3",
 
+		// 发行版图标
 		"custom/left#accent",
 		"custom/distro",
 		"custom/right#accent",
 
+		// 空闲抑制 / 时间 / 日期
 		"custom/right_inverse#bg_3",
 		"idle_inhibitor",
 		"clock#time",
@@ -49,6 +66,7 @@
 		"clock#date",
 		"custom/right#bg_2",
 
+		// 网络状态 / 蓝牙 / 更新提示
 		"custom/network",
 		"bluetooth",
 		"custom/update",
@@ -56,22 +74,32 @@
 	],
 
 	"modules-right": [
+		// 播放/暂停图标（自定义模块，读取 ~/.cache/waybar-lyrics/icon.json）
 		"custom/mpris-icon",
+		// 歌词显示模块（custom/mpris，运行 waybar_lyrics.py）
 		"custom/mpris",
+		// 应用图标模块默认禁用，需要时取消注释：
+		// custom/qq（QQ 图标，点击聚焦窗口；配置见 modules/custom/qq.jsonc）
 		// "custom/qq",
+		// custom/wechat（微信图标，点击聚焦窗口；配置见 modules/custom/wechat.jsonc）
 		// "custom/wechat",
+		// 系统托盘
 		"tray",
 
+		// 音量
 		"custom/left#bg_1",
 		"group/pulseaudio",
 
+		// 屏幕亮度
 		"custom/left#bg_2",
 		"backlight",
 
+		// 电池
 		"custom/left#bg_3",
 		"battery",
 		"custom/left_inverse#bg_3",
 
+		// 电源菜单
 		"custom/power"
 	]
 }
