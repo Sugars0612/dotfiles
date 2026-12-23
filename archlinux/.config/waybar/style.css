@@ -169,11 +169,26 @@ menu separator {
 
 /* Right modules */
 
-#mpris {
+#mpris,
+#custom-mpris,
+#custom-mpris-icon {
 	padding: 0 12px;
 }
+#custom-mpris-icon {
+	padding-right: 4px; /* 与歌词模块的 padding-left 合成固定间距 */
+}
+#custom-mpris {
+	padding-left: 4px;
+	min-width: 8em; /* 仅歌词区域，固定不随歌词伸缩 */
+}
 #mpris:hover,
-#mpris.paused {
+#mpris.paused,
+#custom-mpris:hover,
+#custom-mpris.paused,
+#custom-mpris.offline,
+#custom-mpris-icon:hover,
+#custom-mpris-icon.paused,
+#custom-mpris-icon.offline {
 	color: @fg_alt;
 }
 

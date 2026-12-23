@@ -56,7 +56,8 @@
 	],
 
 	"modules-right": [
-		"mpris",
+		"custom/mpris-icon",
+		"custom/mpris",
 		// "custom/qq",
 		// "custom/wechat",
 		"tray",

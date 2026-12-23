@@ -1,0 +1,12 @@
+{
+	"custom/mpris-icon": {
+		"exec": "python3 -u -B /home/sugar/.config/waybar/scripts/lyrics/waybar_lyrics.py --icon-only",
+		"on-click": "python3 -B /home/sugar/.config/waybar/scripts/lyrics/waybar_lyrics.py --toggle",
+		"return-type": "json",
+		"format": "{text}",
+		"escape": false,
+		"tooltip": false,
+		"align": 0.0,
+		"justify": "left"
+	}
+}
