@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import queue
 import signal
 import sys
@@ -58,6 +59,10 @@ LATIN_EM = 0.6
 # SPlayer-Next API / WebSocket 地址（默认端口 14558）
 API_URL = DEFAULT_BASE_URL
 WS_URL = DEFAULT_WS_URL
+
+# 歌词模块进程会把播放/暂停状态写到这个文件，供图标模块用 tail -F 读取，
+# 避免两个 Waybar 模块各自启动 Python 进程重复轮询/连接 WebSocket。
+ICON_STATE_PATH = Path.home() / ".cache" / "waybar-lyrics" / "icon.json"
 
 # 是否启用 WebSocket（关掉后只靠 HTTP 轮询）
 USE_WEBSOCKET = True
@@ -119,6 +124,17 @@ def _slot(text: str) -> str:
 def _slot_markup(text: str) -> str:
     """回退文本（自动截断）；固定宽度由 CSS 的 min-width 保证。"""
     return _esc(_fit_em(text, WINDOW_EM))
+
+
+def _write_json_atomic(path: Path, payload: dict) -> None:
+    """原子写入图标状态文件，供 Waybar 图标模块读取。"""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False) + "\n", encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
 
 
 def _fmt_time(ms: float) -> str:
@@ -430,6 +446,7 @@ def main(argv: list[str] | None = None) -> int:
     next_poll = 0.0
     next_lyric_retry = 0.0
     last_key = ""
+    last_icon_key = ""
     poll_interval = max(0.1, args.poll)
     tick = max(0.02, args.interval)
 
@@ -483,11 +500,20 @@ def main(argv: list[str] | None = None) -> int:
                     next_lyric_retry = now + LYRIC_RETRY_DELAY
                 next_poll = now + poll_interval
 
-            payload = payload_builder(sync.get_view())
+            view = sync.get_view()
+            payload = payload_builder(view)
             key = json.dumps(payload, ensure_ascii=False, sort_keys=True)
             if key != last_key:
                 print(json.dumps(payload, ensure_ascii=False), flush=True)
                 last_key = key
+
+            # 仅歌词主进程负责写图标状态（--icon-only 独立运行时跳过）。
+            if not args.icon_only:
+                icon_payload = build_icon_payload(view)
+                icon_key = json.dumps(icon_payload, ensure_ascii=False, sort_keys=True)
+                if icon_key != last_icon_key or not ICON_STATE_PATH.exists():
+                    _write_json_atomic(ICON_STATE_PATH, icon_payload)
+                    last_icon_key = icon_key
 
             time.sleep(tick)
     except KeyboardInterrupt:

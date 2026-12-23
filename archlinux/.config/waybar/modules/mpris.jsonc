@@ -1,7 +1,7 @@
 {
 	"custom/mpris": {
-		"exec": "python3 -u -B /home/sugar/.config/waybar/scripts/lyrics/waybar_lyrics.py",
-		"on-click": "python3 -B /home/sugar/.config/waybar/scripts/lyrics/waybar_lyrics.py --toggle",
+		"exec": "python3 -u -B \"$HOME/.config/waybar/scripts/lyrics/waybar_lyrics.py\"",
+		"on-click": "python3 -B \"$HOME/.config/waybar/scripts/lyrics/waybar_lyrics.py\" --toggle",
 		"return-type": "json",
 		"format": "{text}",
 		"escape": false,
