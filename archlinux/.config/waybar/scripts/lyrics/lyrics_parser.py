@@ -25,6 +25,7 @@ source.format 标识，统一归一为行 + 逐字时间轴。这里不猜测额
 
 from __future__ import annotations
 
+import re
 from bisect import bisect_right
 from dataclasses import dataclass, field
 from typing import Any
@@ -186,3 +187,33 @@ def find_word_index(line: LyricLine, time_ms: float) -> int:
         else:
             break
     return result
+
+
+# 日文假名（平假名/片假名/半角片假名）与汉字
+KANA_RE = re.compile(r"[\u3040-\u309f\u30a0-\u30ff\u31f0-\u31ff\uff66-\uff9d]")
+HAN_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+JAPANESE_LANG_RE = re.compile(r"^(ja|jp)([-_]|$)", re.IGNORECASE)
+
+
+def is_japanese_line(line: LyricLine) -> bool:
+    """判断一行歌词是否为日语（language 标记或包含假名）。"""
+    if JAPANESE_LANG_RE.match((line.language or "").strip()):
+        return True
+    return bool(KANA_RE.search(line.text))
+
+
+def is_japanese_lyrics(lines: list[LyricLine]) -> bool:
+    """判断整首歌是否包含日语歌词（任一行满足即可）。"""
+    return any(is_japanese_line(line) for line in lines)
+
+
+def chinese_translation(line: LyricLine) -> str:
+    """返回中文翻译文本；翻译为空、含假名或不是中文时返回空字符串。"""
+    text = (line.translated or "").strip()
+    if not text:
+        return ""
+    if KANA_RE.search(text):
+        return ""
+    if not HAN_RE.search(text):
+        return ""
+    return text

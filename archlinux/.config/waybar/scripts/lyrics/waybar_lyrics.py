@@ -27,6 +27,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from api_client import DEFAULT_BASE_URL, SPlayerAPIClient  # noqa: E402
+from lyrics_parser import (  # noqa: E402
+    LyricLine,
+    Word,
+    chinese_translation,
+    is_japanese_line,
+    is_japanese_lyrics,
+)
 from lyrics_sync import LyricsSynchronizer  # noqa: E402
 from main import DEFAULT_WS_URL, fetch_once  # noqa: E402
 from websocket_client import SPlayerWebSocketClient  # noqa: E402
@@ -176,6 +183,38 @@ def _expand_units(words, limit: float, line=None) -> list[tuple[str, int, int, i
     return units
 
 
+def _translation_line(line: LyricLine) -> LyricLine:
+    """把中文翻译按原行起止时间线性切成字符，复用逐字高亮/滚动渲染。"""
+    text = chinese_translation(line)
+    if not text:
+        return line
+
+    chars = list(text)
+    count = len(chars)
+    start = line.start
+    end = line.end
+    if end <= start:
+        end = start + max(1000, count * 100)
+    duration = end - start
+
+    words: list[Word] = []
+    for i, ch in enumerate(chars):
+        word_start = start + (duration * i) // max(1, count)
+        word_end = start + (duration * (i + 1)) // max(1, count)
+        words.append(Word(text=ch, start=word_start, end=max(word_end, word_start)))
+
+    return LyricLine(
+        start=start,
+        end=end,
+        words=words,
+        translated=line.translated,
+        roman=line.roman,
+        is_bg=line.is_bg,
+        is_duet=line.is_duet,
+        language=line.language,
+    )
+
+
 def render_line(line, word_index: int, window: float | None = None, position_ms: float | None = None) -> str:
     """渲染当前行：固定 WINDOW_EM 宽度窗口，当前词/字居中，超出时随进度滚动。"""
     if line is None:
@@ -313,7 +352,13 @@ def build_payload(view: dict) -> dict:
         return {"text": text, "tooltip": _esc(tooltip), "class": css_class}
 
     if current is not None:
-        line_markup = render_line(current, word_index, position_ms=effective_position)
+        lyrics = view.get("lyrics")
+        japanese = (
+            (lyrics is not None and is_japanese_lyrics(lyrics.lines))
+            or is_japanese_line(current)
+        )
+        display_line = _translation_line(current) if japanese else current
+        line_markup = render_line(display_line, word_index, position_ms=effective_position)
         text = line_markup
     else:
         # 没有当前歌词（歌曲本身无歌词，或处于前奏/间奏/加载中）：显示歌曲名 - 作者

@@ -18,8 +18,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from api_client import APIError, SPlayerAPIClient
 from lyrics_parser import (
+    chinese_translation,
     find_line_index,
     find_word_index,
+    is_japanese_line,
+    is_japanese_lyrics,
     parse_lyrics_payload,
 )
 from lyrics_sync import LyricsSynchronizer
@@ -113,6 +116,67 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(find_word_index(lyrics.lines[0], 0), -1)
         self.assertEqual(find_word_index(lyrics.lines[0], 1000), 0)
         self.assertEqual(find_word_index(lyrics.lines[0], 1300), 1)
+
+    def test_japanese_detection_and_chinese_translation(self):
+        payload = {
+            "trackId": "j1",
+            "lyric": [
+                {
+                    "words": [{"word": "さくら", "startTime": 1000, "endTime": 3000}],
+                    "translatedLyric": "樱花",
+                    "startTime": 1000,
+                    "endTime": 3000,
+                    "language": "ja",
+                },
+                {
+                    "words": [{"word": "仅汉字", "startTime": 3000, "endTime": 4000}],
+                    "translatedLyric": "",
+                    "startTime": 3000,
+                    "endTime": 4000,
+                    "language": "",
+                },
+            ],
+            "source": {"wordTimed": True},
+        }
+        lyrics = parse_lyrics_payload(payload)
+        self.assertTrue(is_japanese_lyrics(lyrics.lines))
+        self.assertTrue(is_japanese_line(lyrics.lines[0]))
+        self.assertEqual(chinese_translation(lyrics.lines[0]), "樱花")
+        self.assertEqual(chinese_translation(lyrics.lines[1]), "")
+        self.assertFalse(is_japanese_lyrics(parse_lyrics_payload(SAMPLE_LYRICS).lines))
+
+    def test_japanese_lyrics_show_chinese_translation_on_bar(self):
+        from waybar_lyrics import build_payload
+
+        payload = {
+            "trackId": "j1",
+            "lyric": [
+                {
+                    "words": [{"word": "さくら", "startTime": 1000, "endTime": 3000}],
+                    "translatedLyric": "樱花",
+                    "startTime": 1000,
+                    "endTime": 3000,
+                    "language": "ja",
+                },
+            ],
+            "source": {"wordTimed": True},
+        }
+        sync = LyricsSynchronizer()
+        sync.apply_now_playing(snapshot(track_id="j1", position=1500, lyricLineCount=1))
+        sync.apply_lyrics_payload(payload)
+        view = sync.get_view(now=sync._anchor_time)
+        result = build_payload(view)
+        self.assertIn("樱", result["text"])
+        self.assertNotIn("さくら", result["text"])
+
+        # 非日语歌曲即使有英文翻译，栏上仍显示原文
+        sync2 = LyricsSynchronizer()
+        sync2.apply_now_playing(snapshot(position=1500))
+        sync2.apply_lyrics_payload(SAMPLE_LYRICS)
+        view2 = sync2.get_view(now=sync2._anchor_time)
+        result2 = build_payload(view2)
+        self.assertIn("孤", result2["text"])
+        self.assertNotIn("lonely", result2["text"])
 
 
 class SyncTests(unittest.TestCase):
